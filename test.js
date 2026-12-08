@@ -3,7 +3,7 @@ const path = require('path')
 const { spawn } = require('child_process')
 const test = require('brittle')
 const { compileModsAsync } = require('@expo/config-plugins')
-const cable = require('cable')
+const { target } = require('cable/config')
 const withCable = require('./app.plugin')
 
 let projects = 0
@@ -38,7 +38,7 @@ test('prebuild leaves a development build in place', { timeout: 60000 }, async (
   await dev(t, root)
   await prebuild(root, 'android')
 
-  t.ok((await cable.target(root, 'expo')).development)
+  t.ok((await target(root, 'expo')).development)
 })
 
 test('the app requests extended virtual addressing for V8 on iOS', async (t) => {
@@ -67,7 +67,7 @@ async function project(t, options = {}) {
   const files = {
     'package.json': JSON.stringify({ name: 'app', dependencies: { expo: '*' } }),
     'core.js': 'module.exports = function start() {}\n',
-    'cable.config.js': `module.exports = { cores: { core: './core.js' }, targets: { expo: { out: 'cable/expo', options: ${JSON.stringify({ package: 'com.example.app', ...options })} } } }\n`,
+    'cable.config.js': `module.exports = { cores: { core: './core.js' }, targets: { expo: { out: 'cable/expo', options: ${JSON.stringify({ identifier: 'com.example.app', ...options })} } } }\n`,
     'android/settings.gradle': "rootProject.name = 'app'\n",
     'android/build.gradle': 'allprojects {\n  repositories {\n  }\n}\n',
     'android/app/build.gradle': 'dependencies {\n}\n',

@@ -11,7 +11,8 @@ const {
   withSettingsGradle,
   withXcodeProject
 } = require('@expo/config-plugins')
-const cable = require('cable')
+const cableConfig = require('cable/config')
+const cableBuild = require('cable/commands/build')
 const addSwiftPackage = require('./swift-package')
 
 const name = 'expo-cable'
@@ -56,7 +57,7 @@ function withBuild(config, platform) {
 function withPackage(config) {
   return withXcodeProject(config, async (config) => {
     const { modResults: project, modRequest } = config
-    const target = await cable.target(modRequest.projectRoot, 'expo')
+    const target = await cableConfig.target(modRequest.projectRoot, 'expo')
 
     const { uuid } = IOSConfig.XcodeUtils.getApplicationNativeTarget({
       project,
@@ -73,7 +74,7 @@ function withPackage(config) {
 
 function withEntitlement(config) {
   return withEntitlementsPlist(config, async (config) => {
-    const target = await cable.target(config.modRequest.projectRoot, 'expo')
+    const target = await cableConfig.target(config.modRequest.projectRoot, 'expo')
 
     if (target.options.ios.engine === 'v8') config.modResults[entitlement] = true
 
@@ -99,7 +100,7 @@ function withScripts(config) {
 
 async function apply(config, script) {
   const { modResults, modRequest } = config
-  const target = await cable.target(modRequest.projectRoot, 'expo')
+  const target = await cableConfig.target(modRequest.projectRoot, 'expo')
 
   const file = relative(path.dirname(modResults.path), path.join(target.out, 'android', script))
 
@@ -178,9 +179,15 @@ function built(base) {
 }
 
 async function build(base) {
-  const target = await cable.target(base, 'expo')
+  const target = await cableConfig.target(base, 'expo')
 
-  if (!target.development) await cable.build({ base, targets: ['expo'] })
+  if (target.development) return
+
+  // What is left to do by hand, such as installing the cores that the build
+  // added to package.json, is said. The rest of what Cable did isn't.
+  for await (const event of cableBuild({ base, targets: ['expo'] })) {
+    if (event.type === 'step') console.warn(`expo-cable: ${event.message}`)
+  }
 }
 
 // The native projects refer to files by their path in POSIX form.
