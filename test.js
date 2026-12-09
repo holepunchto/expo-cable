@@ -62,7 +62,8 @@ test('the app requests extended virtual addressing for V8 on iOS', async (t) => 
 async function project(t, options = {}) {
   const root = path.join(__dirname, 'node_modules', '.tmp', `${process.pid}-${++projects}`)
 
-  t.teardown(() => fs.promises.rm(root, { recursive: true, force: true }))
+  // Runs last, as Windows can't remove the working directory of a live process.
+  t.teardown(() => fs.promises.rm(root, { recursive: true, force: true }), { order: Infinity })
 
   const files = {
     'package.json': JSON.stringify({ name: 'app', dependencies: { expo: '*' } }),
